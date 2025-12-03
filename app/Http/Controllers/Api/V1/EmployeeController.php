@@ -3,6 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\Models\Employee; //import the model
+
+use App\Models\User;
+use App\Models\Role;
+
 use App\Http\Resources\EmployeeResource;
 
 
@@ -117,13 +121,30 @@ class EmployeeController extends Controller
             // 'name' => $request->department
             'department_name' => $validated['department'] //fro the request
         ]);
-        $validated['department_id'] = $department->id; // assign the FK
 
-        // 2️⃣ Assign the currently authenticated user as the owner
-        $validated['user_id'] = auth()->id();  // automatic owner assignment
+        // Step 2: Create the user for login
+        $user = User::create([
+            'email' => $validated['email'],
+            'password' => bcrypt($validated['password']),
+            'name' => $validated['name'], // optional if User has name field
+        ]);
+
+
+        // // 2️⃣ Assign the currently authenticated user/admin as the owner
+        // $validated['user_id'] = auth()->id();  // automatic owner assignment
+
+        // Step 3: Assign default role 'employee'
+        $employeeRole = Role::firstWhere('name', 'employee');
+        $user->roles()->attach($employeeRole->id, ['assigned_at' => now()]);
+
+        // 4️⃣ Prepare employee data
+        $validated['department_id'] = $department->id; // assign FK
+        $validated['user_id'] = $user->id; // assign FK to the newly created user
 
         // Step 3: Remove the 'department' key so Employee::create doesn't try to insert it
         unset($validated['department']);
+        unset($validated['email']);      // remove email & password so Employee::create works
+        unset($validated['password']);
 
         // 4 Create the employee record
         $employee = Employee::create($validated);

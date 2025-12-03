@@ -27,6 +27,8 @@ class StoreEmployeeRequest extends FormRequest
             'department' => 'required|string|max:255',
             'join_date'  => 'required|date',
             'status'     => 'nullable|string|max:50',
+            'email'      => 'required|email|unique:users,email',
+            'password'   => 'required|string|min:6',
         ];
     }
 }
