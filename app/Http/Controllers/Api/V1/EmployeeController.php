@@ -13,16 +13,61 @@ use Illuminate\Http\Request;
 use App\Http\Requests\Employee\StoreEmployeeRequest;
 use App\Http\Requests\Employee\UpdateEmployeeRequest;
 
+use App\Models\Department;
+
 class EmployeeController extends Controller
 {
     //
-    public function index()
+    public function index(Request $request)
     {
-        // return Employee::orderBy('id', 'desc')->get();
-        return EmployeeResource::collection(
-            Employee::with('user')->orderBy('id', 'desc')->get() //Without with('user'), JSON will be identical, but each user_name will trigger an extra query per employee (lazy loading, slower).
-            //here this 'user' is the function name we defined in model/Employee.php
-        );
+        // 1) return Employee::orderBy('id', 'desc')->get();
+        //2)))) return EmployeeResource::collection(
+        //     Employee::with('user')->orderBy('id', 'desc')->get() //Without with('user'), JSON will be identical, but each user_name will trigger an extra query per employee (lazy loading, slower).
+        //     //here this 'user' is the function name we defined in model/Employee.php
+        // );
+        //3))))))))) $employees = Employee::with('user')->latest()->paginate(2);
+        // return EmployeeResource::collection($employees);
+
+        $query = Employee::with('user')->orderBy('id', 'desc');
+
+        // Search by name or phone
+        if ($request->filled('search')) {
+            $search = $request->search;
+            $query->where(function ($q) use ($search) {
+                $q->where('name', 'ILIKE', "%{$search}%")
+                    ->orWhere('phone', 'ILIKE', "%{$search}%");
+            });
+        }
+
+        // Filter by department
+        if ($request->filled('department')) {
+            $query->where('department', $request->department);
+        }
+
+        // Filter by status
+        if ($request->filled('status')) {
+            $query->where('status', $request->status);
+        }
+
+        // Created by (user)
+        if ($request->filled('user_id')) {
+            $query->where('user_id', $request->user_id);
+        }
+
+        // Date range filter
+        if ($request->filled('from') && $request->filled('to')) {
+            $query->whereBetween('join_date', [
+                $request->from,
+                $request->to
+            ]);
+        }
+
+        $employees = $query->paginate(10);
+
+        return EmployeeResource::collection($employees);
+
+
+
 
 
         //         🟥 1. If you DO NOT use with('user')
@@ -64,12 +109,26 @@ class EmployeeController extends Controller
 
     public function store(StoreEmployeeRequest $request)
     {
-
         $validated = $request->validated(); //validated() is a method that exists only on Form Request classes(the classes you generated using php artisan make:request).
+
+
+        //step1:  Ensure department exists (or create it)
+        $department = Department::firstOrCreate([
+            // 'name' => $request->department
+            'department_name' => $validated['department'] //fro the request
+        ]);
+        $validated['department_id'] = $department->id; // assign the FK
+
+        // 2️⃣ Assign the currently authenticated user as the owner
         $validated['user_id'] = auth()->id();  // automatic owner assignment
 
+        // Step 3: Remove the 'department' key so Employee::create doesn't try to insert it
+        unset($validated['department']);
 
+        // 4 Create the employee record
         $employee = Employee::create($validated);
+
+
 
         // return response()->json($employee, 201);
         return new EmployeeResource($employee);
@@ -80,6 +139,7 @@ class EmployeeController extends Controller
         // return Employee::findOrFail($id);
         return new EmployeeResource(
             Employee::with('user')->findOrFail($id)
+            // here this 'user' is the function name we defined in model/Employee.php
         );
     }
 

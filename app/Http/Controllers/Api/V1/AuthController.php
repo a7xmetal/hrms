@@ -38,10 +38,21 @@ class AuthController extends Controller
     {
         $credentials = $request->validated();
 
-        if (! Auth::attempt($credentials)) {
-            throw ValidationException::withMessages([
-                'email' => ['Invalid credentials.'],
-            ]);
+        // if (! Auth::attempt($credentials)) {
+        //     throw ValidationException::withMessages([
+        //         'email' => ['Invalid credentials.'],
+        //     ]);
+        // }
+        //         Auth::attempt($credentials) checks login credentials.
+        // If authentication fails, you’re throwing a ValidationException with a custom message.
+        // In Laravel, this will automatically return a 422 Unprocessable Entity response in JSON if it’s an API request, or redirect back with errors in a web request.
+        // So technically, this works and is built into Laravel.
+
+        if (!Auth::attempt($credentials)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Invalid credentials.'
+            ], 401); // 401 Unauthorized
         }
 
         $user = Auth::user();

@@ -7,10 +7,12 @@ use Illuminate\Database\Eloquent\Model;
 class Employee extends Model
 {
     //
+
+
     protected $fillable = [
         'name',
         'phone',
-        'department',
+        'department_id',
         'join_date',
         'status',
         'user_id',
@@ -34,5 +36,10 @@ class Employee extends Model
         //         So it’s equivalent to:
 
         // $this->belongsTo(User::class, 'user_id', 'id');
+    }
+
+    public function department()
+    {
+        return $this->belongsTo(Department::class);
     }
 }
