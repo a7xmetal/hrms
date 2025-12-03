@@ -23,7 +23,7 @@ class StoreEmployeeRequest extends FormRequest
     {
         return [
             'name'       => 'required|string|max:255',
-            'phone'      => 'nullable|string|max:20',
+            'phone'      => 'nullable|string|max:20|unique:employees,phone',
             'department' => 'required|string|max:255',
             'join_date'  => 'required|date',
             'status'     => 'nullable|string|max:50',

@@ -169,6 +169,20 @@ class EmployeeController extends Controller
         $employee = Employee::findOrFail($id);
         $employee->update($request->validated());
 
+        $user = $employee->user; //it gives you the user linked to that employee via user_id, not the currently logged-in user.
+
+        if ($user) {
+            $data = [];
+            if ($request->has('email')) {
+                $data['email'] = $request->email;
+            }
+            if ($request->has('password')) {
+                $data['password'] = bcrypt($request->password);
+            }
+            $user->update($data);
+        }
+
+
         // return response()->json([
         //     'message' => 'Employee updated successfully',
         //     'data' => $employee
@@ -180,7 +194,13 @@ class EmployeeController extends Controller
     public function destroy($id)
     {
         $employee = Employee::findOrFail($id);
+        $user = $employee->user; // get the linked user first
+
         $employee->delete();
+
+        if ($user) {
+            $user->delete();
+        }
 
         return response()->json(['message' => 'Deleted']);
     }

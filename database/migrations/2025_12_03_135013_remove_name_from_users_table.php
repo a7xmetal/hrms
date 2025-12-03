@@ -1,0 +1,28 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        Schema::table('users', function (Blueprint $table) {
+            // Remove the name column
+            if (Schema::hasColumn('users', 'name')) {
+                $table->dropColumn('name');
+            }
+        });
+    }
+
+    public function down(): void
+    {
+        Schema::table('users', function (Blueprint $table) {
+            // Add the column back if rollback happens
+            if (!Schema::hasColumn('users', 'name')) {
+                $table->string('name')->nullable();
+            }
+        });
+    }
+};

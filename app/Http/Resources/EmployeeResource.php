@@ -22,6 +22,9 @@ class EmployeeResource extends JsonResource
             'join_date'   => $this->join_date,
             'status'      => $this->status,
 
+            'email' => $this->user->email ?? null, // comes from linked User model
+
+
             // include user relationship details
             'user_id'     => $this->user_id,
             'user_name'   => $this->user?->name,  // safe null check

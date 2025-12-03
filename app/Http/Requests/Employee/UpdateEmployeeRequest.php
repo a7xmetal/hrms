@@ -27,6 +27,11 @@ class UpdateEmployeeRequest extends FormRequest
             'department' => 'sometimes|required|string|max:255',
             'join_date'  => 'sometimes|required|date',
             'status'     => 'sometimes|nullable|string|max:50',
+
+            //this both doesnt exist in employee table we write this coz we create user from employee controller and we update user from employee controller
+            'email'    => 'sometimes|required|email', // for updating the linked User model, not in employees table
+            'password' => 'sometimes|required|string|min:8', // only if updating User's password
+
         ];
         //sometimes means the field is optional during update, but if present, it must pass validation.
     }
